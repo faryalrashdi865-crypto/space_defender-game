@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SPACE DEFENDER - No Install!</title>
+    <style>
+        body { margin: 0; background: #000; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        canvas { border: 2px solid #fff; background: linear-gradient(180deg, #001122 0%, #000033 100%); }
+    </style>
+</head>
+<body>
+    <canvas id="game" width="1000" height="700"></canvas>
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        
+        // Game state
+        let player = { x: 475, y: 600, width: 50, height: 40, speed: 5 };
+        let enemies = [];
+        let bullets = [];
+        let score = 0;
+        let gameOver = false;
+        let keys = {};
+        
+        // Controls
+        document.addEventListener('keydown', e => keys[e.key] = true);
+        document.addEventListener('keyup', e => keys[e.key] = false);
+        
+        function update() {
+            if (gameOver) {
+                if (keys['r'] || keys['R']) {
+                    // Restart
+                    enemies = []; bullets = []; score = 0; gameOver = false; player.x = 475;
+                }
+                return;
+            }
+            
+            // Player movement
+            if (keys['ArrowLeft'] && player.x > 0) player.x -= player.speed;
+            if (keys['ArrowRight'] && player.x < 950) player.x += player.speed;
+            if (keys['ArrowUp'] && player.y > 0) player.y -= player.speed;
+            if (keys['ArrowDown'] && player.y < 660) player.y += player.speed;
+            
+            // Shoot
+            if (keys[' ']) {
+                bullets.push({ x: player.x + 23, y: player.y, width: 4, height: 12 });
+                keys[' '] = false; // Prevent spam
+            }
+            
+            // Update bullets
+            bullets = bullets.filter(b => {
+                b.y -= 8;
+                return b.y > -12;
+            });
+            
+            // Spawn enemies
+            if (Math.random() < 0.02 && enemies.length < 8) {
+                enemies.push({ x: Math.random() * 950, y: -30, width: 40, height: 30, speed: 2 + Math.random() * 3 });
+            }
+            
+            // Update enemies
+            enemies.forEach((e, i) => {
+                e.y += e.speed;
+                if (e.y > 700) enemies.splice(i, 1);
+                
+                // Player collision
+                if (e.x < player.x + player.width && e.x + e.width > player.x &&
+                    e.y < player.y + player.height && e.y + e.height > player.y) {
+                    gameOver = true;
+                }
+            });
+            
+            // Bullet-enemy collision
+            bullets.forEach((b, bi) => {
+                enemies.forEach((e, ei) => {
+                    if (b.x < e.x + e.width && b.x + b.width > e.x &&
+                        b.y < e.y + e.height && b.y + b.height > e.y) {
+                        enemies.splice(ei, 1);
+                        bullets.splice(bi, 1);
+                        score += 10;
+                    }
+                });
+            });
+        }
+        
+        function draw() {
+            ctx.clearRect(0, 0, 1000, 700);
+            
+            // Stars
+            ctx.fillStyle = '#fff';
+            for (let i = 0; i < 100; i++) {
+                ctx.fillRect(Math.random()*1000, Math.random()*700, 1, 1);
+            }
+            
+            if (!gameOver) {
+                // Player (cyan triangle)
+                ctx.fillStyle = '#00ffff';
+                ctx.beginPath();
+                ctx.moveTo(player.x + 25, player.y);
+                ctx.lineTo(player.x, player.y + player.height);
+                ctx.lineTo(player.x + player.width, player.y + player.height);
+                ctx.fill();
+                
+                // Enemies (red)
+                ctx.fillStyle = '#ff0000';
+                enemies.forEach(e => {
+                    ctx.fillRect(e.x, e.y, e.width, e.height);
+                    ctx.fillStyle = '#ffff00';
+                    ctx.fillRect(e.x + 5, e.y + 5, 30, 20);
+                    ctx.fillStyle = '#ff0000';
+                });
+                
+                // Bullets (green)
+                ctx.fillStyle = '#00ff00';
+                bullets.forEach(b => ctx.fillRect(b.x, b.y, b.width, b.height));
+                
+                // Score
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '36px Arial';
+                ctx.fillText(`Score: ${score}`, 20, 50);
+            } else {
+                // Game Over
+                ctx.fillStyle = '#ff0000';
+                ctx.font = '48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER!', 500, 350);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '36px Arial';
+                ctx.fillText(`Final Score: ${score}`, 500, 400);
+                ctx.fillStyle = '#00ff00';
+                ctx.fillText('Press R to Restart', 500, 450);
+                ctx.textAlign = 'left';
+            }
+        }
+        
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        gameLoop();
+    </script>
+</body>
+</html>p
